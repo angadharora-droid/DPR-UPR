@@ -6,7 +6,7 @@ import { btn, inputCls, ErrorNote } from '../components/Layout.jsx';
 const STEPS = [
   ['Departments file DPRs', 'Kitchen, bar and housekeeping raise their daily requisition.'],
   ['Unit Head verifies', 'One consolidated UPR per unit, checked and signed.'],
-  ['Purchase Head receives', 'PDF lands in the inbox, same day.'],
+  ['Purchase Head receives', 'PDF and Excel land in the inbox, same day.'],
 ];
 
 export default function Login() {

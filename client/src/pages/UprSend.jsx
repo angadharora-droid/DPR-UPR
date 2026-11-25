@@ -97,10 +97,10 @@ export default function UprSend() {
                 </Note>
               )}
               <p className="text-xs text-ink-faint mt-2 font-mono">
-                Subject: UPR — {upr.unit?.name} — {upr.cycleDate} · PDF attached
+                Subject: UPR — {upr.unit?.name} — {upr.cycleDate} · PDF + Excel attached
               </p>
               <button className={btn('green') + ' mt-5 w-full py-2.5'} onClick={send} disabled={busy || !target?.email}>
-                {busy ? 'Sending…' : 'Send email with PDF'}
+                {busy ? 'Sending…' : 'Send email with PDF & Excel'}
               </button>
             </>
           ) : upr.status === 'sent' ? (

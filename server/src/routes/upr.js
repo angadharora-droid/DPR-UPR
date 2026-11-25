@@ -7,6 +7,7 @@ import Category from '../models/Category.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
 import { logAudit } from '../services/audit.js';
 import { generateUprPdf } from '../services/pdf.js';
+import { buildUprXlsx } from '../services/excel.js';
 import { sendUprEmail, getPurchaseHead, getPurchaseHeadEmail } from '../services/mailer.js';
 import { todayCycle } from './dpr.js';
 
@@ -248,7 +249,7 @@ router.post('/:id/verify', requireRole('unit_head'), async (req, res, next) => {
   }
 });
 
-// Send to Purchase Head by email with PDF attached
+// Send to Purchase Head by email with the PDF and an Excel copy attached
 router.post('/:id/send', requireRole('unit_head'), async (req, res, next) => {
   try {
     // smtpPass is select:false — pull it explicitly so the unit's own mailbox can send.
@@ -265,15 +266,24 @@ router.post('/:id/send', requireRole('unit_head'), async (req, res, next) => {
     const to = await getPurchaseHeadEmail();
     if (!to) return res.status(400).json({ error: 'No Purchase Head email configured' });
 
+    // Same fallback as the download route: rebuild the PDF if the file is gone.
+    if (!upr.pdfPath || !fs.existsSync(upr.pdfPath)) {
+      upr.pdfPath = (await generateUprPdf(upr)).filePath;
+    }
+
+    const baseName = `UPR-${upr.unit.name}-${upr.cycleDate}`;
     const subject = `UPR — ${upr.unit.name} — ${upr.cycleDate}`;
     const { devMode } = await sendUprEmail({
       to,
       subject,
       text:
-        `Please find attached the Unit Purchase Requisition for ${upr.unit.name} dated ${upr.cycleDate}.\n\n` +
+        `Please find attached the Unit Purchase Requisition for ${upr.unit.name} dated ${upr.cycleDate}, ` +
+        `as a PDF (signed copy) and an Excel sheet (for working).\n\n` +
         `Verified by: ${upr.verifiedSignName}\nItems: ${upr.lines.length}\n\n— CPH Requisition System`,
-      attachmentPath: upr.pdfPath,
-      attachmentName: `UPR-${upr.unit.name}-${upr.cycleDate}.pdf`,
+      attachments: [
+        { filename: `${baseName}.pdf`, path: upr.pdfPath },
+        { filename: `${baseName}.xlsx`, content: buildUprXlsx(upr) },
+      ],
       unit: upr.unit,
     });
 

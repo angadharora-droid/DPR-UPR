@@ -29,7 +29,8 @@ export async function getPurchaseHeadEmail() {
 
 // When the unit has its own mailbox configured (Admin → Units), authenticate and
 // send as that mailbox — the From must match the authenticated user on most hosts.
-export async function sendUprEmail({ to, subject, text, attachmentPath, attachmentName, unit }) {
+// attachments: nodemailer attachment objects, e.g. { filename, path } or { filename, content }.
+export async function sendUprEmail({ to, subject, text, attachments = [], unit }) {
   const unitAuth =
     unit?.smtpUser && unit?.smtpPass ? { user: unit.smtpUser, pass: unit.smtpPass } : null;
   const transport = buildTransport(unitAuth);
@@ -41,7 +42,7 @@ export async function sendUprEmail({ to, subject, text, attachmentPath, attachme
     to,
     subject,
     text,
-    attachments: attachmentPath ? [{ filename: attachmentName, path: attachmentPath }] : [],
+    attachments,
   });
   const devMode = !process.env.SMTP_HOST;
   if (devMode) console.log('[mailer:dev] email not actually sent (no SMTP_HOST). To:', to, 'Subject:', subject);
