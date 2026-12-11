@@ -40,7 +40,7 @@ router.post('/', async (req, res, next) => {
   try {
     const { name, email, phone, role, unitId, departmentId, password } = req.body;
     if (!name || !email || !role || !password)
-      return res.status(400).json({ error: 'name, email, role, password required' });
+      return res.status(400).json({ error: 'name, email, role, PIN or password required' });
     if (!ROLES.includes(role)) return res.status(400).json({ error: 'Invalid role' });
     const pwError = passwordRuleError(role, password);
     if (pwError) return res.status(400).json({ error: pwError });

@@ -70,8 +70,8 @@ export default function Login() {
           <label className="block text-sm font-medium mb-1.5" htmlFor="loginId">Email or phone number</label>
           <input id="loginId" className={inputCls + ' mb-1.5 py-2'} type="text" value={loginId} onChange={(e) => setLoginId(e.target.value)} required autoFocus autoComplete="username" />
           <p className="text-xs text-ink-faint mb-4">Phone number sign-in is available for admin accounts only.</p>
-          <label className="block text-sm font-medium mb-1.5" htmlFor="password">Password</label>
-          <input id="password" className={inputCls + ' mb-6 py-2'} type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+          <label className="block text-sm font-medium mb-1.5" htmlFor="password">PIN or password</label>
+          <input id="password" className={inputCls + ' mb-6 py-2'} type="password" placeholder="6-digit PIN or password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
           <button className={btn('green') + ' w-full py-2.5'} disabled={busy}>
             {busy ? 'Signing in…' : 'Sign in'}
           </button>

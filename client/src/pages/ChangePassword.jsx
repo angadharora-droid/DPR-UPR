@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import Layout, { ErrorNote, Note, btn, inputCls } from '../components/Layout.jsx';
+import { passwordRuleError, credentialHint } from '../credentials.js';
 
-// Admins may swap their password for a numeric PIN; everyone else keeps a
-// full text password. The server enforces the same rules by role.
+// Everyone may swap their password for a 6-digit PIN; admins may also use a
+// 4-digit PIN. The server enforces the same rules by role.
 const MODES = [
   ['text', 'Text password'],
-  ['pin4', '4-digit PIN'],
+  ['pin4', '4-digit PIN', true],
   ['pin6', '6-digit PIN'],
 ];
 const PIN_LEN = { pin4: 4, pin6: 6 };
@@ -15,6 +16,7 @@ const PIN_LEN = { pin4: 4, pin6: 6 };
 export default function ChangePassword() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
+  const modes = MODES.filter(([, , adminOnly]) => isAdmin || !adminOnly);
   const [mode, setMode] = useState('text');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -39,14 +41,15 @@ export default function ChangePassword() {
     };
   }
 
-  const newValid = pinLen ? newPassword.length === pinLen : newPassword.length >= 8;
+  const ruleError = passwordRuleError(user?.role, newPassword);
+  const newValid = (pinLen ? newPassword.length === pinLen : newPassword.length > 0) && !ruleError;
 
   async function onSubmit(e) {
     e.preventDefault();
     setError('');
     setDone('');
-    if (!newValid)
-      return setError(pinLen ? `PIN must be exactly ${pinLen} digits` : 'Password must be at least 8 characters');
+    if (pinLen && newPassword.length !== pinLen) return setError(`PIN must be exactly ${pinLen} digits`);
+    if (ruleError) return setError(ruleError);
     if (newPassword !== confirm)
       return setError(pinLen ? 'PINs do not match' : 'Passwords do not match');
     setBusy(true);
@@ -66,7 +69,7 @@ export default function ChangePassword() {
   const newLabel = pinLen ? `New ${pinLen}-digit PIN` : 'New password';
   const pinProps = pinLen
     ? { inputMode: 'numeric', pattern: '[0-9]*', maxLength: pinLen, placeholder: '•'.repeat(pinLen) }
-    : { minLength: 8 };
+    : {};
 
   return (
     <Layout title="Change password" subtitle="Update the credential you sign in with">
@@ -74,30 +77,28 @@ export default function ChangePassword() {
         <ErrorNote error={error} />
         {done && <Note tone="ok">{done}</Note>}
 
-        {isAdmin && (
-          <div className="mb-4">
-            <span className="block text-xs text-ink-soft mb-1.5">Credential type</span>
-            <div className="inline-flex rounded-lg border border-line bg-surface p-0.5 shadow-sm">
-              {MODES.map(([m, label]) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => switchMode(m)}
-                  className={`px-3 py-1.5 rounded-md text-sm transition-colors ${
-                    mode === m ? 'bg-brand-soft text-brand-deep font-medium' : 'text-ink-soft hover:text-ink'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <p className="text-xs text-ink-faint mt-1.5">
-              A PIN works with phone-number sign-in — keep it private like a password.
-            </p>
+        <div className="mb-4">
+          <span className="block text-xs text-ink-soft mb-1.5">New PIN or password</span>
+          <div className="inline-flex rounded-lg border border-line bg-surface p-0.5 shadow-sm">
+            {modes.map(([m, label]) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => switchMode(m)}
+                className={`px-3 py-1.5 rounded-md text-sm transition-colors ${
+                  mode === m ? 'bg-brand-soft text-brand-deep font-medium' : 'text-ink-soft hover:text-ink'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-        )}
+          <p className="text-xs text-ink-faint mt-1.5">
+            {credentialHint(user?.role)} Keep a PIN private like a password.
+          </p>
+        </div>
 
-        <label className="block text-xs text-ink-soft mb-1" htmlFor="current">Current password{isAdmin ? ' or PIN' : ''}</label>
+        <label className="block text-xs text-ink-soft mb-1" htmlFor="current">Current PIN or password</label>
         <input
           id="current"
           className={inputCls + ' mb-4'}
@@ -120,7 +121,8 @@ export default function ChangePassword() {
           {...pinProps}
         />
         <p className="text-xs text-ink-faint mb-4">
-          {pinLen ? `Exactly ${pinLen} digits (0–9).` : 'At least 8 characters.'}
+          {(newPassword.length >= (pinLen || 6) && ruleError) ||
+            (pinLen ? `Exactly ${pinLen} digits (0–9).` : 'At least 8 characters.')}
         </p>
 
         <label className="block text-xs text-ink-soft mb-1" htmlFor="confirm">Confirm {pinLen ? 'PIN' : 'new password'}</label>

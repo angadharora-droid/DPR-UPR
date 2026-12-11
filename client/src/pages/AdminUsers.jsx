@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api.js';
 import Layout, { ErrorNote, btn, inputCls } from '../components/Layout.jsx';
+import { passwordRuleError, credentialHint } from '../credentials.js';
 
 const ROLE_OPTIONS = [
   ['dept_head', 'Department Head'],
@@ -11,10 +12,9 @@ const ROLE_OPTIONS = [
 
 const EMPTY = { name: '', email: '', loginId: '', phone: '', role: 'dept_head', unitId: '', departmentId: '', password: '' };
 
-// Mirrors the server rule: admins may use a 4/6-digit PIN, others need 8+ chars.
+// Mirrors the server rule: a 6-digit PIN or 8+ chars (admins may also use a 4-digit PIN).
 function passwordOk(role, pw) {
-  if (role === 'admin') return /^\d{4}$/.test(pw) || /^\d{6}$/.test(pw) || pw.length >= 8;
-  return pw.length >= 8;
+  return !passwordRuleError(role, pw);
 }
 
 export default function AdminUsers() {
@@ -216,10 +216,10 @@ export default function AdminUsers() {
               </div>
             )}
             <div>
-              <label className="block text-xs text-ink-soft mb-1">{editingId ? 'New password (blank = keep)' : 'Password'}</label>
-              <input className={inputCls} type="text" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+              <label className="block text-xs text-ink-soft mb-1">{editingId ? 'New PIN or password (blank = keep)' : 'PIN or password'}</label>
+              <input className={inputCls} type="text" placeholder="6-digit PIN or password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
               <p className="text-[11px] text-ink-faint mt-1">
-                {form.role === 'admin' ? '4-digit PIN, 6-digit PIN, or 8+ characters' : 'At least 8 characters'}
+                {(form.password && passwordRuleError(form.role, form.password)) || credentialHint(form.role)}
               </p>
             </div>
           </div>

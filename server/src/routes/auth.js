@@ -52,7 +52,7 @@ router.post('/login', loginRateLimit, async (req, res, next) => {
   try {
     const { identifier, login, email, password } = req.body;
     const id = String(identifier || login || email || '').toLowerCase().trim();
-    if (!id || !password) return res.status(400).json({ error: 'Email (or phone number) and password required' });
+    if (!id || !password) return res.status(400).json({ error: 'Email (or phone number) and PIN or password required' });
     // One lockout counter per account no matter how the phone was formatted.
     const key = phoneKey(id) || id;
     if (isLockedOut(key))
@@ -108,7 +108,7 @@ router.post('/change-password', authRequired, async (req, res, next) => {
     const ruleError = passwordRuleError(req.user.role, newPassword);
     if (ruleError) return res.status(400).json({ error: ruleError });
     const ok = await bcrypt.compare(currentPassword || '', req.user.passwordHash);
-    if (!ok) return res.status(401).json({ error: 'Current password incorrect' });
+    if (!ok) return res.status(401).json({ error: 'Current PIN/password incorrect' });
     req.user.passwordHash = await bcrypt.hash(newPassword, 10);
     await req.user.save();
     res.json({ ok: true });
