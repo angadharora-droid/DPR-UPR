@@ -25,6 +25,15 @@ export function passwordRuleError(role, password) {
   return 'Use a 6-digit PIN, or a password of at least 8 characters';
 }
 
+// Mirrors the server's login ID rule (server/src/routes/adminUsers.js): 3–30
+// small letters, digits, . _ - starting with a letter. Checked after lowercasing
+// and trimming, as the server stores it. Blank is fine (no login ID).
+export function loginIdRuleError(loginId) {
+  const id = String(loginId || '').toLowerCase().trim();
+  if (!id || /^[a-z][a-z0-9._-]{2,29}$/.test(id)) return '';
+  return 'Login ID: 3 to 30 letters, numbers, dots, dashes or underscores, starting with a letter (for example rakesh.k).';
+}
+
 export function credentialHint(role) {
   return role === 'admin'
     ? 'A 4- or 6-digit PIN, or a password of at least 8 characters.'

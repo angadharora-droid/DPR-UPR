@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api.js';
 import Layout, { ErrorNote, btn, inputCls } from '../components/Layout.jsx';
-import { passwordRuleError, credentialHint } from '../credentials.js';
+import { passwordRuleError, credentialHint, loginIdRuleError } from '../credentials.js';
 
 const ROLE_OPTIONS = [
   ['dept_head', 'Department Head'],
@@ -41,6 +41,10 @@ export default function AdminUsers() {
   }, [form?.unitId, form?.role]);
 
   const needsUnit = form && (form.role === 'dept_head' || form.role === 'unit_head');
+
+  // An unchanged login ID is not re-checked (the server leaves it alone too).
+  const savedLoginId = users.find((u) => u._id === editingId)?.loginId || '';
+  const loginIdError = form && form.loginId.toLowerCase().trim() !== savedLoginId ? loginIdRuleError(form.loginId) : '';
 
   // The UPR recipient: the oldest active Purchase Head user — same rule the
   // server uses when it resolves the send address.
@@ -177,7 +181,8 @@ export default function AdminUsers() {
             </div>
             <div>
               <label className="block text-xs text-ink-soft mb-1">Login ID (optional — signs in instead of email)</label>
-              <input className={inputCls} value={form.loginId} onChange={(e) => setForm({ ...form, loginId: e.target.value })} placeholder="e.g. kitchen.pablo" />
+              <input className={inputCls} value={form.loginId} onChange={(e) => setForm({ ...form, loginId: e.target.value })} placeholder="e.g. rakesh.k" />
+              {loginIdError && <p className="text-[11px] text-ink-faint mt-1">{loginIdError}</p>}
             </div>
             <div>
               <label className="block text-xs text-ink-soft mb-1">
@@ -227,7 +232,7 @@ export default function AdminUsers() {
             <button
               className={btn('green')}
               onClick={save}
-              disabled={busy || !form.name || !form.email || (form.password ? !passwordOk(form.role, form.password) : !editingId) || (needsUnit && !form.unitId) || (form.role === 'dept_head' && !form.departmentId)}
+              disabled={busy || !form.name || !form.email || !!loginIdError || (form.password ? !passwordOk(form.role, form.password) : !editingId) || (needsUnit && !form.unitId) || (form.role === 'dept_head' && !form.departmentId)}
             >
               {editingId ? 'Save changes' : 'Create user'}
             </button>

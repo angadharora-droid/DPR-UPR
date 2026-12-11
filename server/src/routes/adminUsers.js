@@ -8,19 +8,22 @@ import { passwordRuleError } from '../utils/credentials.js';
 const router = Router();
 router.use(authRequired, requireRole('admin'));
 
-const LOGIN_ID_RE = /^[a-z0-9][a-z0-9._-]{2,29}$/;
+// Starts with a letter so a login ID can never look like a phone number or an
+// email. Mirrored in client/src/credentials.js.
+const LOGIN_ID_RE = /^[a-z][a-z0-9._-]{2,29}$/;
+const LOGIN_ID_TAKEN = 'That login ID is already taken.';
 
 // Blank → undefined (unsets the sparse-unique field); invalid format → Error.
 function normalizeLoginId(raw) {
   const loginId = String(raw || '').toLowerCase().trim();
   if (!loginId) return undefined;
   if (!LOGIN_ID_RE.test(loginId))
-    throw Object.assign(new Error('Login ID must be 3–30 characters: letters, numbers, . _ - (starting with a letter or number)'), { status: 400 });
+    throw Object.assign(new Error('Login ID: 3 to 30 letters, numbers, dots, dashes or underscores, starting with a letter (for example rakesh.k).'), { status: 400 });
   return loginId;
 }
 
 function duplicateField(err) {
-  return err.keyPattern?.loginId ? 'Login ID already in use' : 'Email already in use';
+  return err.keyPattern?.loginId || /loginId/.test(err.message) ? LOGIN_ID_TAKEN : 'Email already in use';
 }
 
 router.get('/', async (req, res, next) => {
@@ -49,6 +52,7 @@ router.post('/', async (req, res, next) => {
     if (role === 'dept_head' && !departmentId)
       return res.status(400).json({ error: 'Department required for Department Head' });
     const loginId = normalizeLoginId(req.body.loginId);
+    if (loginId && (await User.exists({ loginId }))) return res.status(400).json({ error: LOGIN_ID_TAKEN });
     const user = await User.create({
       name,
       email,
@@ -76,7 +80,13 @@ router.put('/:id', async (req, res, next) => {
     const { name, email, phone, role, unitId, departmentId, active, password } = req.body;
     if (name !== undefined) user.name = name;
     if (email !== undefined) user.email = email;
-    if (req.body.loginId !== undefined) user.loginId = normalizeLoginId(req.body.loginId);
+    // An unchanged login ID is left alone, so one set before the current
+    // format rule does not block saving other changes.
+    if (req.body.loginId !== undefined && String(req.body.loginId || '').toLowerCase().trim() !== (user.loginId || '')) {
+      user.loginId = normalizeLoginId(req.body.loginId);
+      if (user.loginId && (await User.exists({ loginId: user.loginId, _id: { $ne: user._id } })))
+        return res.status(400).json({ error: LOGIN_ID_TAKEN });
+    }
     if (phone !== undefined) user.phone = phone;
     if (role !== undefined) {
       if (!ROLES.includes(role)) return res.status(400).json({ error: 'Invalid role' });

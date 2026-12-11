@@ -67,7 +67,7 @@ export default function Login() {
           <h2 className="text-2xl font-semibold tracking-tight mb-1">Welcome back</h2>
           <p className="text-sm text-ink-soft mb-6">Sign in with the account your admin set up.</p>
           <ErrorNote error={error} />
-          <label className="block text-sm font-medium mb-1.5" htmlFor="loginId">Email or phone number</label>
+          <label className="block text-sm font-medium mb-1.5" htmlFor="loginId">Email, phone number or login ID</label>
           <input id="loginId" className={inputCls + ' mb-1.5 py-2'} type="text" value={loginId} onChange={(e) => setLoginId(e.target.value)} required autoFocus autoComplete="username" />
           <p className="text-xs text-ink-faint mb-4">Phone number sign-in is available for admin accounts only.</p>
           <label className="block text-sm font-medium mb-1.5" htmlFor="password">PIN or password</label>
